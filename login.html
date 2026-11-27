@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login</title>
+
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+    <main>
+        <h1>Login</h1>
+
+        <form id="loginForm">
+            <input
+                id="username"
+                type="text"
+                name="username"
+                placeholder="Usuário"
+                autocomplete="username"
+                required
+            >
+
+            <input
+                id="password"
+                type="password"
+                name="password"
+                placeholder="Senha"
+                autocomplete="current-password"
+                required
+            >
+
+            <button class="verify" type="submit">
+                Entrar
+            </button>
+        </form>
+    </main>
+
+    <script type="module" src="assets/js/login.js"></script>
+
+</body>
+</html>
