@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -6,90 +5,62 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        name="description"
-        content="Sistema de gerenciamento de clientes e estoque."
-    >
+    <meta name="description" content="Sistema de gerenciamento de clientes e estoque.">
 
     <title>Gerenciamento de Clientes e Estoque</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 
     <link rel="stylesheet" href="assets/style.css">
+    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
 </head>
 
 <body>
 
     <main class="container">
+        <div class="logout-div">
+            <a type="button" id="logoutButton" class="logout">
+                <i class="fa-solid fa-door-open"></i>
+            </a>
+        </div>
 
         <header class="page-header">
             <div class="page-heading">
                 <h1>Gerenciamento</h1>
-                <p>Clientes e estoque</p>
             </div>
 
-            <button
-                type="button"
-                id="logoutButton"
-                class="button button-logout"
-            >
-                Sair
-            </button>
+
         </header>
 
         <section class="management-panel">
 
-            <div class="section-header">
-                <div>
-                    <h2>Clientes</h2>
-                    <p>Gerencie seus clientes e valores pendentes.</p>
-                </div>
-            </div>
-
             <div class="toolbar">
 
                 <div class="search-container">
-                    <input
-                        type="search"
-                        id="searchInput"
-                        placeholder="Pesquisar cliente..."
-                        aria-label="Pesquisar cliente"
-                    >
+                    <input type="search" id="searchInput" placeholder="Pesquisar cliente..."
+                        aria-label="Pesquisar cliente">
                 </div>
 
                 <div class="toolbar-actions">
 
-                    <button
-                        type="button"
-                        id="newClientButton"
-                        class="button button-primary"
-                    >
+                    <button type="button" id="newClientButton" class="button button-primary">
                         Novo cliente
                     </button>
 
-                    <button
-                        type="button"
-                        id="addProductButton"
-                        class="button button-secondary"
-                    >
+                    <button type="button" id="addProductButton" class="button button-secondary">
                         Adicionar produto
                     </button>
 
-                    <button
-                        type="button"
-                        id="toggleStockButton"
-                        class="button button-outline"
-                        aria-expanded="false"
-                        aria-controls="estoqueSection"
-                    >
+                    <button type="button" id="toggleStockButton" class="button button-outline" aria-expanded="false"
+                        aria-controls="estoqueSection">
                         Ver produtos
                     </button>
+
+                    
 
                 </div>
 
@@ -117,18 +88,7 @@
 
         </section>
 
-        <section
-            id="estoqueSection"
-            class="management-panel stock-section"
-            hidden
-        >
-
-            <div class="section-header">
-                <div>
-                    <h2>Estoque</h2>
-                    <p>Consulte os produtos disponíveis.</p>
-                </div>
-            </div>
+        <section id="estoqueSection" class="management-panel stock-section" hidden>
 
             <div class="table-container">
 
@@ -158,8 +118,8 @@
 
     </main>
 
-<script src="assets/script.js"></script>
-<script type="module" src="login/logout.js"></script>
+    <script src="assets/script.js"></script>
+    <script type="module" src="login/logout.js"></script>
 
 </body>
 

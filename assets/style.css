@@ -407,3 +407,14 @@
         width: 100%;
     }
 }
+
+/* logout */
+
+.logout-div{
+    text-align: right;
+}
+
+.logout{
+    font-size: 1.25rem;
+    text-align: right;
+}

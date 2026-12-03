@@ -329,10 +329,9 @@ toggleStockButton.addEventListener("click", toggleEstoque);
                                         <div class="gasto-container">
                                             ${gasto.produto} - 
                                             <div class="gasto-quantidade-container">
-                                                <button class="gasto-quantidade-btn" onclick="event.stopPropagation(); alterarQuantidadeGasto('${cliente.id}', ${i}, -1)">-</button>
-                                                <input type="number" class="gasto-quantidade-input" value="${gasto.quantidade}" min="1"
-                                                    onchange="atualizarQuantidadeManual('${cliente.id}', ${i}, this.value)">
-                                                <button class="gasto-quantidade-btn" onclick="event.stopPropagation(); alterarQuantidadeGasto('${cliente.id}', ${i}, 1)">+</button>
+                                                
+                                                
+                                                
                                             </div>
                                             x R$ ${(gasto.valor / gasto.quantidade).toFixed(2)} = R$ ${gasto.valor.toFixed(2)} - <b>${gasto.data}</b>
                                             <button onclick="event.stopPropagation(); editarDataGasto('${cliente.id}', ${i})">Editar Data</button>
