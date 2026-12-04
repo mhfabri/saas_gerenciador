@@ -23,6 +23,22 @@
 
 
 
+
+async function testarConexao() {
+
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+        console.log("Erro na conexão:", error.message);
+        return;
+    }
+
+    console.log("Conexão funcionando!");
+    console.log("Sessão atual:", data.session);
+}
+
+testarConexao();
+
 const searchInput = document.querySelector("#searchInput");
 const newClientButton = document.querySelector("#newClientButton");
 const addProductButton = document.querySelector("#addProductButton");

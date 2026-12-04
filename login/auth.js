@@ -1,47 +1,24 @@
+import{supabase} from '../supabase.js';
 
-const API_URL = "/api/auth";
+async function protegerPainel() {
+    try{
+        const{data,eror} = await supabase.auth.getUser();
 
-export async function checkAuthentication() {
-    try {
-        const response = await fetch(`${API_URL}/session`, {
-            method: "GET",
-            credentials: "include"
-        });
+        if(error || !data.user) {
+            window.location.href = 'login.html';
+            return;
+        }
 
-        return response.ok;
+        console.log('usuario permitido:', data.user);
 
-    } catch (error) {
-        console.error("Erro ao verificar autenticação:", error);
-        return false;
+        const script = document.createElement('script');
+
+        script.src = '../assets/script.js';
+        document.body.appendChild(script);
+    }catch(error) {
+        console.error('Erro ao verificar usuario:', error);
+        window.location.href = './login.html';
     }
 }
 
-export async function login(credentials) {
-    const response = await fetch(`${API_URL}/login`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        credentials: "include",
-        body: JSON.stringify(credentials)
-    });
-
-    if (!response.ok) {
-        throw new Error("Falha na autenticação.");
-    }
-
-    return response.json();
-}
-
-export async function logout() {
-    const response = await fetch(`${API_URL}/logout`, {
-        method: "POST",
-        credentials: "include"
-    });
-
-    if (!response.ok) {
-        throw new Error("Falha ao encerrar a sessão.");
-    }
-
-    window.location.replace("login.html");
-}
+protegerPainel();

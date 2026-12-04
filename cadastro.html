@@ -1,0 +1,63 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cadastro</title>
+    <script type="module" src="login/cadastro.js"></script>
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+    <main>
+        <h1>Cadastro de cliente</h1>
+
+        <form id="formCadastro">
+            <label for="nome">Nome completo</label>
+            <input
+                type="text"
+                id="username"
+                placeholder="Nome do cliente"
+                required
+            >
+
+            <label for="email">E-mail</label>
+            <input
+                type="email"
+                id="email"
+                placeholder="e-mail do cliente"
+                required
+            >
+
+            <label for="senha">Senha</label>
+            <input
+                type="password"
+                id="password"
+                placeholder="Senha do cliente"
+                minlength="8"
+                required
+            >
+
+            <label for="confirmarSenha">
+                Confirmar senha
+            </label>
+            <input
+                type="password"
+                id="confirmPassword"
+                placeholder="Confirme a senha"
+                required
+            >
+
+            <button type="submit" id="cadastrarButton" class="verify">
+                Cadastrar Cliente
+            </button>
+        
+            <p id="mensagem"></p>
+    </main>
+
+
+
+</body>
+</html>

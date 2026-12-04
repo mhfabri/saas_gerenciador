@@ -1,19 +1,12 @@
+import{supabase} from '../supabase.js';
 
-import { logout } from "./auth.js";
+const logoutButton = document.getElementById('logoutButton');
 
-const logoutButton = document.querySelector("#logoutButton");
-
-logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-
+logoutButton.addEventListener('click', async () => {
     try {
-        await logout();
+        await supabase.auth.signOut();
+        window.location.href = 'login.html';
     } catch (error) {
-        console.error("Erro ao realizar logout:", error);
-
-        alert("Não foi possível encerrar a sessão. Tente novamente.");
-
-        logoutButton.disabled = false;
+        console.error('Erro ao realizar logout:', error);
     }
 });
-
