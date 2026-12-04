@@ -2,7 +2,7 @@ import{supabase} from '../supabase.js';
 
 async function protegerPainel() {
     try{
-        const{data,eror} = await supabase.auth.getUser();
+        const{data,error} = await supabase.auth.getUser();
 
         if(error || !data.user) {
             window.location.href = 'login.html';
@@ -10,6 +10,8 @@ async function protegerPainel() {
         }
 
         console.log('usuario permitido:', data.user);
+
+        window.supabaseClient = supabase;
 
         const script = document.createElement('script');
 
