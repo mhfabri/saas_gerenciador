@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Sistema de gerenciamento de clientes e estoque.">
+
+    <title>Gerenciamento de Clientes e Estoque</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- script de logout -->
+    <script type="module" src="login/logout.js"></script>
+
+    <!-- script da pagina produtos -->
+    <script type="module" src="assets/produtos.js"></script>
+
+    <link rel="stylesheet" href="assets/style.css">
+    <!-- biblioteca de icones -->
+    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+
+    <main class="container">
+        <div class="logout-div">
+            <a type="button" id="logoutButton" class="logout">
+                <i class="fa-solid fa-door-open"></i>
+            </a>
+        </div>
+
+        <header class="page-header">
+            <div class="page-heading">
+                <h1>Gerenciamento</h1>
+            </div>
+
+
+        </header>
+
+        <section class="management-panel">
+
+            <div class="toolbar">
+
+                <div class="search-container">
+                    <input type="search" id="searchInput" placeholder="Pesquisar produto..."
+                        aria-label="Pesquisar produto">
+                </div>
+
+                <div class="toolbar-actions">
+
+                    <button type="button" id="addProductButton" class="button button-secondary">
+                        Adicionar produto
+                    </button>
+
+                    <a href="index.html" class="button button-products">
+                        Voltar
+                    </a>
+
+                </div>
+
+            </div>
+        </section>
+
+        <section id="estoqueSection" class="management-panel stock-section">
+
+            <div class="table-container">
+
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Produto</th>
+                            <th scope="col">Preço unitário</th>
+                            <th scope="col">Quantidade</th>
+                            <th scope="col">Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="estoqueTableBody">
+                        <!-- Produtos carregados pelo JavaScript -->
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            <p>Sistema de gerenciamento</p>
+        </footer>
+
+    </main>
+
+
+
+</body>
+
+</html>

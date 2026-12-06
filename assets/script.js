@@ -1,22 +1,25 @@
-// // // Verifica se o usuário fez login corretamente
-// if (sessionStorage.getItem("logado") !== "true") {
-//     window.location.href = "login.html";
-// }
 
-// O auth.js precisa disponibilizar o cliente Supabase em window.supabaseClient
-// antes de carregar este arquivo.
+// Cliente Supabase disponibilizado pelo auth.js antes de carregar este arquivo.
 const supabaseClient = window.supabaseClient;
 
-// Guarda o usuário autenticado e os produtos carregados da conta atual.
+// Usuário autenticado, clientes e produtos usados nos lançamentos.
 let userAtual = null;
+let clientes = [];
 let estoque = [];
+let clienteSelecionadoParaGasto = null;
 
-// Verifica a sessão e carrega somente os produtos pertencentes à conta atual.
+// Elementos da página.
+const searchInput = document.querySelector("#searchInput");
+const newClientButton = document.querySelector("#newClientButton");
+
+searchInput.addEventListener("input", pesquisarCliente);
+newClientButton.addEventListener("click", novoCliente);
+
+// Inicializa a página: valida a sessão e busca os dados da conta.
 async function testarConexao() {
     if (!supabaseClient) {
-        console.error(
-            "Supabase não encontrado. No auth.js, adicione window.supabaseClient = supabase antes de carregar script.js."
-        );
+        console.error("Supabase não encontrado. Verifique window.supabaseClient no auth.js.");
+        alert("Não foi possível conectar ao Supabase.");
         return;
     }
 
@@ -30,40 +33,61 @@ async function testarConexao() {
 
     userAtual = data.user;
 
-    console.log("Conexão com Supabase funcionando!");
-    console.log("Usuário autenticado:", userAtual.id);
+    console.log("Supabase conectado. Usuário:", userAtual.id);
 
+    // Carrega clientes e produtos da conta autenticada.
+    await carregarClientes();
     await carregarEstoque();
 }
 
-const searchInput = document.querySelector("#searchInput");
-const newClientButton = document.querySelector("#newClientButton");
-const addProductButton = document.querySelector("#addProductButton");
-const toggleStockButton = document.querySelector("#toggleStockButton");
+// Busca somente os clientes que pertencem ao usuário logado.
+async function carregarClientes() {
+    if (!userAtual) return;
 
-// Pesquisa de clientes
-searchInput.addEventListener("input", pesquisarCliente);
+    const { data, error } = await supabaseClient
+        .from("clientes")
+        .select("id, nome, email, telefone, user_id, gastos, pagamentos")
+        .eq("user_id", userAtual.id)
+        .order("nome", { ascending: true });
 
-// Novo cliente
-newClientButton.addEventListener("click", novoCliente);
+    if (error) {
+        console.error("Erro ao carregar clientes:", error);
+        alert("Não foi possível carregar os clientes: " + error.message);
+        return;
+    }
 
-// Adicionar produto
-addProductButton.addEventListener("click", abastecerEstoque);
+    clientes = (data || []).map(cliente => ({
+        ...cliente,
+        gastos: Array.isArray(cliente.gastos) ? cliente.gastos : [],
+        pagamentos: Array.isArray(cliente.pagamentos) ? cliente.pagamentos : []
+    }));
 
-// Mostrar ou ocultar estoque
-toggleStockButton.addEventListener("click", toggleEstoque);
-
-// Os clientes, gastos e pagamentos continuam armazenados localmente.
-let clientes = JSON.parse(localStorage.getItem('clientes')) || [];
-let clienteSelecionadoParaGasto = null;
-
-function salvarDados() {
-    // Salva somente os clientes no localStorage.
-    // O estoque agora é salvo diretamente no Supabase.
-    localStorage.setItem('clientes', JSON.stringify(clientes));
+    exibirClientes();
 }
 
-// Busca os produtos no Supabase, filtrando também pelo usuário atual.
+// Salva os gastos e pagamentos do cliente no registro correspondente do Supabase.
+async function salvarCliente(cliente) {
+    if (!userAtual || !cliente) return false;
+
+    const { error } = await supabaseClient
+        .from("clientes")
+        .update({
+            gastos: cliente.gastos,
+            pagamentos: cliente.pagamentos
+        })
+        .eq("id", cliente.id)
+        .eq("user_id", userAtual.id);
+
+    if (error) {
+        console.error("Erro ao salvar alterações do cliente:", error);
+        alert("Não foi possível salvar as alterações: " + error.message);
+        return false;
+    }
+
+    return true;
+}
+
+// Carrega produtos do Supabase para permitir registrar gastos dos clientes.
 async function carregarEstoque() {
     if (!userAtual) return;
 
@@ -75,22 +99,15 @@ async function carregarEstoque() {
 
     if (error) {
         console.error("Erro ao carregar produtos:", error);
-        alert("Não foi possível carregar o estoque.");
+        alert("Não foi possível carregar os produtos: " + error.message);
         return;
     }
 
-    // Converte os campos numéricos para Number.
     estoque = (data || []).map(produto => ({
         ...produto,
         preco: Number(produto.preco),
         quantidade: Number(produto.quantidade)
     }));
-
-    exibirEstoque();
-}
-
-function gerarIdUnico() {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 }
 
 function formatarDataParaExibicao(dataISO) {
@@ -103,23 +120,42 @@ function formatarDataParaSalvar(dataBR) {
     return `${ano}-${mes}-${dia}`;
 }
 
-function novoCliente() {
-    let nome = prompt("Digite o nome do cliente:");
+// Cadastra o cliente diretamente no Supabase.
+async function novoCliente() {
+    if (!userAtual) {
+        alert("Aguarde a identificação da sua conta.");
+        return;
+    }
 
-    if (nome) {
-        let cliente = {
-            id: gerarIdUnico(),
-            nome: nome,
+    const nome = prompt("Digite o nome do cliente:");
+    if (!nome || !nome.trim()) return;
+
+    // O id é gerado pelo próprio Supabase (coluna id do tipo int8).
+    const { data, error } = await supabaseClient
+        .from("clientes")
+        .insert([{
+            nome: nome.trim(),
+            user_id: userAtual.id,
             gastos: [],
             pagamentos: []
-        };
+        }])
+        .select("id, nome, email, telefone, user_id, gastos, pagamentos")
+        .single();
 
-        clientes.push(cliente);
-        salvarDados();
-        exibirClientes();
-
-        alert("Cliente adicionado com sucesso!");
+    if (error) {
+        console.error("Erro ao cadastrar cliente:", error);
+        alert("Não foi possível cadastrar o cliente: " + error.message);
+        return;
     }
+
+    clientes.push({
+        ...data,
+        gastos: Array.isArray(data.gastos) ? data.gastos : [],
+        pagamentos: Array.isArray(data.pagamentos) ? data.pagamentos : []
+    });
+
+    exibirClientes();
+    alert("Cliente adicionado com sucesso!");
 }
 
 function pesquisarCliente() {
@@ -142,64 +178,6 @@ function handleKeyPress(event) {
 
         pesquisarCliente();
     }
-}
-
-// Cadastra um produto no Supabase vinculado ao usuário autenticado.
-async function abastecerEstoque() {
-    if (!userAtual) {
-        alert("Sua conta ainda não foi identificada. Tente novamente.");
-        return;
-    }
-
-    let nomeProduto = prompt("Digite o nome do produto:");
-
-    if (!nomeProduto || !nomeProduto.trim()) return;
-
-    let preco = parseFloat(
-        prompt("Digite o preço unitário do produto:")
-    );
-
-    if (isNaN(preco) || preco < 0) {
-        alert("Preço inválido. Digite um valor igual ou maior que zero.");
-        return;
-    }
-
-    let quantidade = parseInt(
-        prompt("Digite a quantidade em estoque:")
-    );
-
-    if (isNaN(quantidade) || quantidade < 0) {
-        alert("Quantidade inválida. Digite um número igual ou maior que zero.");
-        return;
-    }
-
-    const { data, error } = await supabaseClient
-        .from("produtos")
-        .insert([{
-            nome: nomeProduto.trim(),
-            preco: preco,
-            quantidade: quantidade,
-            user_id: userAtual.id
-        }])
-        .select("id, nome, preco, quantidade, user_id")
-        .single();
-
-    if (error) {
-        console.error("Erro ao cadastrar produto:", error);
-        alert("Não foi possível cadastrar o produto: " + error.message);
-        return;
-    }
-
-    // Atualiza a lista em memória com o registro retornado pelo Supabase.
-    estoque.push({
-        ...data,
-        preco: Number(data.preco),
-        quantidade: Number(data.quantidade)
-    });
-
-    exibirEstoque();
-
-    alert("Produto adicionado com sucesso!");
 }
 
 function toggleSelecaoProduto(idCliente) {
@@ -328,7 +306,8 @@ function atualizarValorTotal(idCliente) {
     valorTotalContainer.textContent = `Total: R$ ${valorTotal.toFixed(2)}`;
 }
 
-function confirmarGasto(idCliente) {
+// Registra o gasto no JSONB do cliente no Supabase.
+async function confirmarGasto(idCliente) {
     let select = document.getElementById(`produto-select-${idCliente}`);
     let quantidadeInput = document.getElementById(`quantidade-input-${idCliente}`);
 
@@ -346,7 +325,7 @@ function confirmarGasto(idCliente) {
     let valorTotal = quantidade * produto.preco;
     let dataHora = new Date().toISOString().split('T')[0];
 
-    let cliente = clientes.find(c => c.id === idCliente);
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     cliente.gastos.push({
         produto: produto.nome,
@@ -355,78 +334,11 @@ function confirmarGasto(idCliente) {
         data: formatarDataParaExibicao(dataHora)
     });
 
-    salvarDados();
+    await salvarCliente(cliente);
     exibirClientes();
 
     // Fecha a seleção de produto.
     document.getElementById(`selecao-produto-${idCliente}`).style.display = 'none';
-}
-
-function toggleEstoque() {
-    let estoqueSection = document.getElementById("estoqueSection");
-
-    estoqueSection.style.display =
-        estoqueSection.style.display === "none" ? "block" : "none";
-
-    exibirEstoque();
-}
-
-// Mostra na tabela os produtos carregados do Supabase.
-function exibirEstoque() {
-    let estoqueTableBody = document.getElementById("estoqueTableBody");
-
-    if (!estoqueTableBody) return;
-
-    estoqueTableBody.innerHTML = "";
-
-    estoque.forEach((produto, index) => {
-        let row = `
-            <tr>
-                <td>${produto.nome}</td>
-                <td>R$ ${Number(produto.preco).toFixed(2)}</td>
-                <td>
-                    <button onclick="excluirProduto(${index})">Excluir</button>
-                </td>
-            </tr>
-        `;
-
-        estoqueTableBody.innerHTML += row;
-    });
-}
-
-// Exclui o produto no Supabase.
-async function excluirProduto(index) {
-    const produto = estoque[index];
-
-    if (!produto) return;
-
-    if (!userAtual) {
-        alert("Sua conta não foi identificada.");
-        return;
-    }
-
-    if (!confirm("Tem certeza que deseja excluir este produto?")) {
-        return;
-    }
-
-    const { error } = await supabaseClient
-        .from("produtos")
-        .delete()
-        .eq("id", produto.id)
-        .eq("user_id", userAtual.id);
-
-    if (error) {
-        console.error("Erro ao excluir produto:", error);
-        alert("Não foi possível excluir o produto: " + error.message);
-        return;
-    }
-
-    // Remove da lista em memória somente depois da confirmação do Supabase.
-    estoque.splice(index, 1);
-
-    exibirEstoque();
-
-    alert("Produto excluído com sucesso!");
 }
 
 function exibirClientes(clientesParaExibir = clientes) {
@@ -492,8 +404,8 @@ function exibirClientes(clientesParaExibir = clientes) {
     });
 }
 
-function atualizarQuantidadeManual(idCliente, indexGasto, novaQuantidade) {
-    let cliente = clientes.find(c => c.id === idCliente);
+async function atualizarQuantidadeManual(idCliente, indexGasto, novaQuantidade) {
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     if (!cliente || !cliente.gastos[indexGasto]) return;
 
@@ -522,12 +434,12 @@ function atualizarQuantidadeManual(idCliente, indexGasto, novaQuantidade) {
     cliente.gastos[indexGasto].quantidade = novaQuantidade;
     cliente.gastos[indexGasto].valor = produto.preco * novaQuantidade;
 
-    salvarDados();
+    await salvarCliente(cliente);
     exibirClientes();
 }
 
-function alterarQuantidadeGasto(idCliente, indexGasto, delta) {
-    let cliente = clientes.find(c => c.id === idCliente);
+async function alterarQuantidadeGasto(idCliente, indexGasto, delta) {
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     if (!cliente || !cliente.gastos[indexGasto]) return;
 
@@ -548,12 +460,12 @@ function alterarQuantidadeGasto(idCliente, indexGasto, delta) {
     cliente.gastos[indexGasto].quantidade = novaQuantidade;
     cliente.gastos[indexGasto].valor = produto.preco * novaQuantidade;
 
-    salvarDados();
+    await salvarCliente(cliente);
     exibirClientes();
 }
 
-function editarDataPagamento(idCliente, indexPagamento) {
-    let cliente = clientes.find(c => c.id === idCliente);
+async function editarDataPagamento(idCliente, indexPagamento) {
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     if (!cliente) return;
 
@@ -569,41 +481,56 @@ function editarDataPagamento(idCliente, indexPagamento) {
 
     cliente.pagamentos[indexPagamento].data = novaData;
 
-    salvarDados();
+    await salvarCliente(cliente);
     exibirClientes();
 }
 
-function excluirCliente(idCliente) {
-    if (confirm("Tem certeza que deseja excluir este cliente?")) {
-        clientes = clientes.filter(cliente => cliente.id !== idCliente);
+// Exclui o cliente diretamente no Supabase.
+async function excluirCliente(idCliente) {
+    const cliente = clientes.find(c => String(c.id) === String(idCliente));
+    if (!cliente) return;
 
-        salvarDados();
-        exibirClientes();
+    if (!confirm("Tem certeza que deseja excluir este cliente?")) return;
+
+    const { error } = await supabaseClient
+        .from("clientes")
+        .delete()
+        .eq("id", cliente.id)
+        .eq("user_id", userAtual.id);
+
+    if (error) {
+        console.error("Erro ao excluir cliente:", error);
+        alert("Não foi possível excluir o cliente: " + error.message);
+        return;
     }
+
+    clientes = clientes.filter(c => String(c.id) !== String(idCliente));
+    exibirClientes();
+    alert("Cliente excluído com sucesso!");
 }
 
-function excluirGasto(idCliente, indexGasto) {
-    let cliente = clientes.find(c => c.id === idCliente);
+async function excluirGasto(idCliente, indexGasto) {
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     if (!cliente) return;
 
     if (confirm("Tem certeza que deseja excluir este gasto?")) {
         cliente.gastos.splice(indexGasto, 1);
 
-        salvarDados();
+        await salvarCliente(cliente);
         exibirClientes();
     }
 }
 
-function excluirPagamento(idCliente, indexPagamento) {
-    let cliente = clientes.find(c => c.id === idCliente);
+async function excluirPagamento(idCliente, indexPagamento) {
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     if (!cliente) return;
 
     if (confirm("Tem certeza que deseja excluir este pagamento?")) {
         cliente.pagamentos.splice(indexPagamento, 1);
 
-        salvarDados();
+        await salvarCliente(cliente);
         exibirClientes();
     }
 }
@@ -619,8 +546,9 @@ function toggleDetalhes(idCliente) {
         detalhes.style.display === "none" ? "table-row" : "none";
 }
 
-function registrarPagamento(idCliente) {
-    let cliente = clientes.find(c => c.id === idCliente);
+// Registra o pagamento no JSONB do cliente no Supabase.
+async function registrarPagamento(idCliente) {
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     if (!cliente) {
         alert("Cliente não encontrado.");
@@ -658,14 +586,14 @@ function registrarPagamento(idCliente) {
         data: formatarDataParaExibicao(dataHora)
     });
 
-    salvarDados();
+    await salvarCliente(cliente);
     exibirClientes();
 
     alert("Pagamento registrado com sucesso!");
 }
 
-function editarDataGasto(idCliente, indexGasto) {
-    let cliente = clientes.find(c => c.id === idCliente);
+async function editarDataGasto(idCliente, indexGasto) {
+    let cliente = clientes.find(c => String(c.id) === String(idCliente));
 
     if (!cliente) {
         alert("Cliente não encontrado.");
@@ -691,7 +619,7 @@ function editarDataGasto(idCliente, indexGasto) {
 
     gasto.data = novaData;
 
-    salvarDados();
+    await salvarCliente(cliente);
     exibirClientes();
 
     alert("Data do gasto atualizada com sucesso!");
@@ -709,7 +637,5 @@ function ordenarClientes(clientes) {
     });
 }
 
-// Primeiro mostra os clientes locais.
-// Depois valida a sessão e carrega o estoque do Supabase.
-exibirClientes();
+// Inicializa os dados do Supabase após o script ser carregado.
 testarConexao();
